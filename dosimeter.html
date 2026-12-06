@@ -1,10 +1,14 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noise Dosimeter</title>
+<script>
+  // Microphone access (getUserMedia) only works in a secure context: upgrade plain http, except on loopback hosts.
+  if (location.protocol === 'http:' && !/^(localhost|127(\.\d+){3}|\[::1\])$/.test(location.hostname))
+    location.replace('https:' + location.href.slice(5));
+</script>
 <style>
   :root { --bg:#0f1216; --card:#181d24; --fg:#e8ecf1; --mute:#8b95a3; --ok:#3ecf8e; --warn:#f5c542; --hot:#f58a42; --bad:#ef4f4f; --line:#2a313b; }
   * { box-sizing: border-box; }
@@ -263,11 +267,22 @@ function drawChart(std) {
   g.stroke();
 }
 
+const MIC_ERRORS = {
+  NotAllowedError: 'Microphone permission denied. Allow microphone access for this site in the browser settings, then press Start again.',
+  SecurityError: 'Microphone access is blocked by the browser or page policy.',
+  NotFoundError: 'No microphone found.',
+  NotReadableError: 'Microphone is busy or blocked by the operating system.',
+};
+
 async function start() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    $('msg').textContent = 'Microphone unavailable: open this page over https (or localhost) in a current browser.';
+    return;
+  }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: {
       echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-  } catch (e) { $('msg').textContent = 'Microphone unavailable: ' + e.message + ' (needs https or localhost).'; return; }
+  } catch (e) { $('msg').textContent = MIC_ERRORS[e.name] || 'Microphone unavailable: ' + e.message; return; }
 
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   fs = ctx.sampleRate;
@@ -317,5 +332,3 @@ document.addEventListener('visibilitychange', async () => {
 </script>
 </body>
 </html>
-
-</body></html>
