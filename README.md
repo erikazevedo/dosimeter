@@ -1,6 +1,6 @@
 # dosimeter
 
-Single-file noise dosimeter web app (`dosimeter.html`) that measures A-weighted sound levels and noise dose from the device microphone.
+Single-file noise dosimeter web app (`dosimeter.html`) that measures A- and C-weighted sound levels and noise dose from the device microphone, with WELL v2 S02 category, tier and metric comparisons.
 
 ## Deployment (GitHub Pages)
 
